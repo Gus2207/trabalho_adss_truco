@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Truco Paulista</title>
+<style>
+:root{--bg:#f4f1ea;--sf:#fff;--tx:#1d2a22;--mu:#5d6b62;--fe:#1f6b46;--fe2:#17553a;--ac:#b8321f;--bd:#d8d3c6;--gd:#c9962b;--red:#c0281c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a15;--sf:#1c2721;--tx:#eaf0ec;--mu:#9fb0a6;--fe:#1b5a3b;--fe2:#134530;--ac:#e0553f;--bd:#33443a;--gd:#e0b050;--red:#ff6b5c}}
+:root[data-theme="dark"]{--bg:#121a15;--sf:#1c2721;--tx:#eaf0ec;--mu:#9fb0a6;--fe:#1b5a3b;--fe2:#134530;--ac:#e0553f;--bd:#33443a;--gd:#e0b050;--red:#ff6b5c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;margin-bottom:10px}
+nav button,.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;cursor:pointer}
+nav button.on{background:var(--fe);color:#fff;border-color:var(--fe)}
+.btn.pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:17px;margin:16px 0 6px}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sc{font-weight:700;font-size:18px}.chip{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:2px 10px;font-size:13px}
+.board{background:var(--fe);border-radius:16px;padding:10px;color:#fff;margin-bottom:10px;display:grid;grid-template-columns:1fr 2fr 1fr;grid-template-areas:". t .""l c r";gap:6px;align-items:center}
+.seat{text-align:center;font-size:12px;min-height:70px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.seat.turn{outline:2px solid var(--gd);border-radius:10px}.seat .row{display:flex;gap:2px;justify-content:center}
+.s1{grid-area:r}.s2{grid-area:t}.s3{grid-area:l}
+.trick{grid-area:c;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,auto);justify-items:center;min-height:200px;align-items:center}
+.card{width:52px;height:74px;border-radius:7px;background:#fff;color:#111;border:1px solid #999;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;line-height:1.05;padding:0}
+.card b{font-size:22px}.card i{font-style:normal;font-size:22px}.card.red{color:var(--red)}
+.card.back{background:repeating-linear-gradient(45deg,#8a2c2c,#8a2c2c 5px,#6e2020 5px,#6e2020 10px);border-color:#fff}
+.card.mini{width:20px;height:28px}.card.man{box-shadow:0 0 0 2px var(--gd)}
+.card.big{width:64px;height:90px}.card.big b,.card.big i{font-size:26px}
+.hand{display:flex;gap:10px;justify-content:center;margin:8px 0}
+.hand button.card{cursor:pointer}.hand button.card:disabled{opacity:.55;cursor:default}
+.act{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.st{text-align:center;font-weight:600;min-height:26px}
+.log{max-height:140px;overflow:auto;font-size:13px;color:var(--mu)}
+table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}td,th{border:1px solid var(--bd);padding:4px 8px;text-align:center}
+.banner{background:var(--gd);color:#111;text-align:center;border-radius:8px;padding:6px;font-weight:700;margin-bottom:8px}
+label{display:block;margin:8px 0}select{min-height:40px;font:inherit;margin-left:6px}
+ul{padding-left:20px;margin:6px 0}small,.mu{color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<nav id="nav"></nav>
+<div id="app"></div>
+</main>
+<script>
+const R=["4","5","6","7","Q","J","K","A","2","3"],S=["♦","♠","♥","♣"],NM=["Você","Bot direita","Parceiro (bot)","Bot esquerda"],TN=["Nós","Eles"],LAD=[1,3,6,9,12],LN={3:"TRUCO",6:"SEIS",9:"NOVE",12:"DOZE"};
+let G=null,CFG={turn:30,tie:"mao"},TAB="jogar";
+const tm=s=>s%2,nx=s=>(s+1)%4,cs=c=>R[c.r]+S[c.s];
+const rng=a=>()=>{a|=0;a=a+1831565813|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const sg=c=>c.r===G.H.man?100+c.s:c.r;
+const wt=c=>c.r===G.H.man?3:c.r>=8?1.5:c.r===7?1:0;
+const log=m=>G.log.push(m);
+const weakest=h=>[...h.keys()].sort((a,b)=>sg(h[a])-sg(h[b]));
+
+/* ===== Motor de regras (RN-010..RN-070) – determinístico a partir da seed (RNF-047/050) ===== */
+function newGame(){
+  const sd=crypto.getRandomValues(new Uint32Array(1))[0],r=rng(sd);
+  G={sd,r,score:[0,0],dealer:Math.floor(r()*4),n:0,log:[],over:false,st:{tp:0,tr:0,on:0,mw:0,mp:0},H:null,t:null,cfg:{...CFG}};
+  startHand();
+}
+function startHand(){
+  const g=G;if(g.n++)g.dealer=nx(g.dealer);g.st.mp++;
+  const d=[];for(let r=0;r<10;r++)for(let s=0;s<4;s++)d.push({r,s});
+  for(let i=39;i>0;i--){const j=Math.floor(g.r()*(i+1));[d[i],d[j]]=[d[j],d[i]];}   // Fisher-Yates
+  const hands=[0,1,2,3].map(i=>d.slice(i*3,i*3+3)),vira=d[12],sc=g.score;
+  let mode="normal",e11=-1;
+  if(sc[0]==11&&sc[1]==11)mode="ferro";else if(sc[0]==11||sc[1]==11){mode="onze";e11=sc[0]==11?0:1;}
+  const mao=nx(g.dealer);
+  g.H={hands,vira,man:(vira.r+1)%10,value:1,res:[],table:[],turn:mao,mao,pending:null,last:null,mode,e11,phase:mode=="onze"?"onze":"play",dl:0,msg:""};
+  g.log=["Carteador: "+NM[g.dealer]+" · vira "+cs(vira)+" · manilha "+R[g.H.man]];
+  if(mode=="ferro"||(mode=="onze"&&e11==0))g.st.on++;
+  loop();
+}
+function handResult(H){
+  const [a,b,c]=H.res,w=[0,0];H.res.forEach(x=>x!=null&&w[x]++);
+  if(w[0]>=2)return 0;if(w[1]>=2)return 1;                              // RN-038a
+  if(H.res.length>=2){if(a==null&&b!=null)return b;if(a!=null&&b==null)return a;} // 038b, 038d
+  if(H.res.length==3){if(a==null)return c!=null?c:(G.cfg.tie=="mao"?tm(H.mao):-1); // 038c, 038g
+    return c!=null?c:a;}                                                  // 038e, 038f
+}
+function finishTrick(){
+  const H=G.H,t=H.table,m=Math.max(...t.map(x=>sg(x.c))),tops=t.filter(x=>sg(x.c)==m);
+  const tie=tops.some(x=>tm(x.seat)!=tm(tops[0].seat)),win=tie?null:tm(tops[0].seat);
+  H.res.push(win);H.lead=tie?t[0].seat:tops[0].seat;
+  log("Vaza "+H.res.length+": "+(tie?"empatou (embuchou)":TN[win]+" vence"));
+  const r=handResult(H);if(r!==undefined){endHand(r,H.value);return;}
+  H.table=[];H.turn=H.lead;H.phase="play";loop();
+}
+function endHand(t,p){
+  const g=G,H=g.H;H.phase="end";H.dl=0;
+  if(t>=0){g.score[t]=Math.min(12,g.score[t]+p);if(t==0)g.st.mw++;log(TN[t]+" marcam "+p+" ponto(s).");H.msg=TN[t]+" +"+p;}
+  else{log("3 vazas empatadas: ninguém pontua.");H.msg="Mão sem pontos";}
+  if(g.score[0]>=12||g.score[1]>=12){g.over=true;render();return;}
+  g.t=setTimeout(startHand,2200);render();
+}
+function play(s,i){
+  const H=G.H;if(H.phase!="play"||H.turn!=s||!H.hands[s][i])return;     // RN-037
+  const c=H.hands[s].splice(i,1)[0];H.table.push({seat:s,c});log(NM[s]+" jogou "+cs(c));
+  if(H.table.length==4){H.phase="res";render();G.t=setTimeout(finishTrick,1400);}else{H.turn=nx(s);loop();}
+}
+function canRaise(s){const H=G.H;return H.mode=="normal"&&H.phase=="play"&&H.turn==s&&H.value<12&&H.last!=tm(s);} // RN-042/043/049/050
+function request(s){
+  const H=G.H,nv=LAD[LAD.indexOf(H.value)+1];if(!canRaise(s))return;
+  H.pending={team:tm(s),value:nv};H.phase="resp";if(tm(s)==0)G.st.tp++;log(NM[s]+" pede "+LN[nv]+"!");loop();
+}
+function respond(k){
+  const H=G.H,p=H.pending;if(H.phase!="resp")return;const rt=1-p.team;
+  if(k=="run"){log(TN[rt]+" correram.");if(rt==0)G.st.tr++;endHand(p.team,H.value);return;} // RN-046
+  H.value=p.value;
+  if(k=="raise"&&p.value<12){const nv=LAD[LAD.indexOf(p.value)+1];H.pending={team:rt,value:nv};H.last=rt;if(rt==0)G.st.tp++;log(TN[rt]+" aceitam e pedem "+LN[nv]+"!");}
+  else{H.pending=null;H.last=p.team;H.phase="play";log(TN[rt]+" aceitaram: mão vale "+H.value+".");}
+  loop();
+}
+const onzeScore=(a,b)=>[...G.H.hands[a],...G.H.hands[b]].reduce((x,c)=>x+wt(c),0);
+function humanOnze(playIt){
+  const H=G.H;if(H.phase!="onze"||H.e11!=0)return;
+  const pv=onzeScore(0,2)>=4;
+  if(playIt&&pv){H.value=3;H.phase="play";log("Mão de onze: sua dupla joga (vale 3, sem truco).");loop();}
+  else{log(playIt?"Parceiro votou correr: sem consenso, correram.":"Sua dupla correu da mão de onze.");endHand(1,1);} // RN-062/063
+}
+function botOnze(){
+  const H=G.H;
+  if(onzeScore(1,3)>=4){H.value=3;H.phase="play";log("Adversários jogam a mão de onze (vale 3).");loop();}
+  else{log("Adversários correram da mão de onze.");endHand(0,1);}
+}
+
+/* ===== Bots (RF-118): só enxergam as próprias cartas e a mesa ===== */
+function pick(s){
+  const H=G.H,h=H.hands[s],idx=weakest(h);
+  if(H.table.length){
+    const best=H.table.reduce((a,x)=>sg(x.c)>sg(a.c)?x:a);
+    if(tm(best.seat)==tm(s))return idx[0];
+    const win=idx.find(i=>sg(h[i])>sg(best.c));return win!==undefined?win:idx[0];
+  }
+  return H.res.length==0?idx[Math.floor(idx.length/2)]:idx[idx.length-1];
+}
+function botTurn(){
+  const g=G,H=g.H,s=H.turn,h=H.hands[s];
+  if(canRaise(s)){
+    const p=h.reduce((a,c)=>a+wt(c),0)+H.res.filter(x=>x==tm(s)).length*1.5;
+    if(p>=(H.value==1?4.5:H.value==3?5.5:7)&&g.r()<0.5){request(s);return;}
+  }
+  play(s,pick(s));
+}
+function botResp(){
+  const g=G,H=g.H,p=H.pending,rt=1-p.team,seats=[0,1,2,3].filter(s=>tm(s)==rt),s=seats[Math.floor(g.r()*2)];
+  const sc=H.hands[s].reduce((a,c)=>a+wt(c),0)+H.res.reduce((a,x)=>a+(x==rt?1.5:x==null?0:-1.5),0);
+  const th=p.value==3?2:p.value==6?3.5:p.value==9?4.5:5.5;
+  if(sc>=th+3&&p.value<12&&g.r()<.6)respond("raise");else if(sc>=th||g.r()<.1)respond("accept");else respond("run");
+}
+
+/* ===== Fluxo e timers (RN-100/101) ===== */
+function loop(){
+  const g=G,H=g.H;clearTimeout(g.t);H.dl=0;if(g.over){render();return;}
+  if(H.phase=="onze"){if(H.e11==0)H.dl=Date.now()+30000;else g.t=setTimeout(botOnze,1200);}
+  else if(H.phase=="resp"){if(1-H.pending.team==0)H.dl=Date.now()+20000;else g.t=setTimeout(botResp,1200);}
+  else if(H.phase=="play"){if(H.turn==0)H.dl=Date.now()+g.cfg.turn*1000;else g.t=setTimeout(botTurn,1000);}
+  render();
+}
+function timeout(){
+  const H=G.H;H.dl=0;
+  if(H.phase=="play"&&H.turn==0){log("Tempo esgotado: carta mais fraca jogada.");play(0,weakest(H.hands[0])[0]);}
+  else if(H.phase=="resp"){log("Tempo esgotado: correu.");respond("run");}
+  else if(H.phase=="onze"){humanOnze(false);}
+}
+setInterval(()=>{if(!G||G.over||!G.H.dl)return;const left=Math.ceil((G.H.dl-Date.now())/1000);if(left<=0)timeout();else{const e=document.getElementById("cd");if(e)e.textContent=left+"s";}},250);
+
+/* ===== Interface ===== */
+const back=(c="")=>`<div class="card back ${c}"></div>`;
+const face=(c,H,cls="")=>`<div class="card ${c.s%2==0?"red":""} ${c.r==H.man?"man":""} ${cls}"><b>${R[c.r]}</b><i>${S[c.s]}</i></div>`;
+function seatHTML(s){
+  const H=G.H,n=H.hands[s].length,show=H.mode=="onze"&&H.e11==0&&s==2;
+  const cards=show?H.hands[s].map(c=>face(c,H,"mini")).join(""):Array.from({length:n},()=>back("mini")).join("");
+  return `<div class="seat s${s} ${H.turn==s&&H.phase=="play"?"turn":""}"><div>${NM[s]}${G.dealer==s?" ·D":""}</div><div class="row">${cards}</div></div>`;
+}
+function status(){
+  const H=G.H;
+  if(G.over)return "";
+  if(H.phase=="end")return H.msg;
+  if(H.phase=="res")return "Fim da vaza…";
+  if(H.phase=="onze")return H.e11==0?`Mão de onze! Jogar ou correr? <span id="cd"></span>`:"Adversários decidem a mão de onze…";
+  if(H.phase=="resp")return 1-H.pending.team==0?`Eles pedem ${LN[H.pending.value]}! Responda <span id="cd"></span>`:`Aguardando resposta ao ${LN[H.pending.value]}…`;
+  return H.turn==0?`Sua vez <span id="cd"></span>`:`Vez de ${NM[H.turn]}`;
+}
+function game(){
+  const g=G,H=g.H,can=H.phase=="play"&&H.turn==0,pos={2:"2/2",3:"2/1",1:"2/3",0:"3/2"};
+  const tr=H.table.map(x=>`<div style="grid-row:${pos[x.seat].split("/")[0]};grid-column:${pos[x.seat].split("/")[1]}">${face(x.c,H,"big")}</div>`).join("");
+  const hand=H.hands[0].map((c,i)=>`<button class="card ${H.mode=="ferro"?"back":(c.s%2==0?"red":"")} ${c.r==H.man&&H.mode!="ferro"?"man":""}" ${can?"":"disabled"} onclick="play(0,${i})" aria-label="${H.mode=="ferro"?"Carta "+(i+1):cs(c)}">${H.mode=="ferro"?"<b>"+(i+1)+"</b>":`<b>${R[c.r]}</b><i>${S[c.s]}</i>`}</button>`).join("");
+  let acts="";
+  if(can&&H.mode=="normal"){const nv=LAD[LAD.indexOf(H.value)+1];acts=`<button class="btn pri" ${canRaise(0)?"":"disabled"} onclick="request(0)">${nv?"Pedir "+LN[nv]:"Mão vale 12"}</button>`;}
+  if(H.phase=="resp"&&1-H.pending.team==0){const p=H.pending,nv=LAD[LAD.indexOf(p.value)+1];acts=`<button class="btn" onclick="respond('accept')">Aceitar (${p.value})</button><button class="btn" onclick="respond('run')">Correr</button>${nv?`<button class="btn pri" onclick="respond('raise')">Aumentar: ${LN[nv]}</button>`:""}`;}
+  if(H.phase=="onze"&&H.e11==0)acts=`<button class="btn pri" onclick="humanOnze(true)">Jogar (vale 3)</button><button class="btn" onclick="humanOnze(false)">Correr (−1)</button>`;
+  const dots=H.res.map(x=>x==null?"⚪":x==0?"🟢":"🔴").join(" ");
+  let over="";
+  if(g.over){const w=g.score[0]>=12?0:1,s=g.st;over=`<div class="panel"><h2>${w==0?"🏆 Vitória!":"Derrota"} — ${g.score[0]} × ${g.score[1]}</h2><ul><li>Mãos jogadas: ${s.mp} · vencidas por você: ${s.mw}</li><li>Trucos/aumentos pedidos pela sua dupla: ${s.tp} · você correu: ${s.tr}</li><li>Mãos de onze/ferro da sua dupla: ${s.on}</li><li>Seed do baralho (auditoria/replay): #${g.sd}</li></ul><button class="btn pri" onclick="newGame()">Nova partida</button> <button class="btn" onclick="G=null;render()">Configurar mesa</button></div>`;}
+  return `<div class="panel hd"><div class="sc">Nós ${g.score[0]} × ${g.score[1]} Eles</div><div><span class="chip">Mão vale ${H.value}</span> <span class="chip">Vira ${cs(H.vira)}</span> <span class="chip">Manilha ${R[H.man]}</span></div></div>
+${H.mode!="normal"?`<div class="banner">${H.mode=="ferro"?"MÃO DE FERRO — cartas ocultas, escolha pela posição":"MÃO DE ONZE"+(H.e11==0?" — veja as cartas do parceiro":"")}</div>`:""}
+<div class="board">${[1,2,3].map(seatHTML).join("")}<div class="trick">${tr}</div></div>
+<div class="st">${status()}</div>
+<div class="hand">${hand}</div><div class="act">${acts}</div>
+${over}
+<div class="panel"><div class="hd"><b>Mão atual</b><span>Vazas: ${dots||"—"}</span></div><div class="log">${g.log.slice().reverse().map(l=>"<div>"+l+"</div>").join("")}</div></div>
+${g.over?"":`<button class="btn" onclick="if(confirm('Abandonar a partida? (em mesa amistosa, nada é penalizado)')){clearTimeout(G.t);G=null;render()}">Abandonar</button>`}`;
+}
+function lobby(){return `<div class="panel"><h1>Mesa amistosa</h1><p class="mu">Você (assento 0) forma dupla com um bot (assento 2) contra dois bots. Configurações não mudam depois do início (RN-111).</p>
+<label>Tempo de turno <select onchange="CFG.turn=+this.value">${[15,30,45,60].map(v=>`<option ${v==CFG.turn?"selected":""} value="${v}">${v}s</option>`).join("")}</select></label>
+<label>Três vazas empatadas <select onchange="CFG.tie=this.value"><option value="mao" ${CFG.tie=="mao"?"selected":""}>Vence a dupla do “mão”</option><option value="none" ${CFG.tie=="none"?"selected":""}>Ninguém pontua</option></select></label>
+<button class="btn pri" onclick="newGame()">Iniciar partida</button></div>`;}
+function rules(){
+  const T=(a,b)=>`<tr>${a.map(x=>`<${b}>${x}</${b}>`).join("")}</tr>`;
+  return `<div class="panel"><h1>Regras (RF-180)</h1>
+<p>Baralho de 40 cartas, 4 jogadores em 2 duplas (assentos opostos). A partida vai até <b>12 pontos</b>. Cada mão tem até 3 vazas e vale 1 ponto, subindo por <b>Truco (3) → Seis (6) → Nove (9) → Doze (12)</b>.</p>
+<h2>Força das cartas comuns (fraca → forte)</h2><p><b>4 · 5 · 6 · 7 · Q · J · K · A · 2 · 3</b>. Cartas iguais de duplas diferentes empatam.</p>
+<h2>Manilha (carta seguinte à vira)</h2><table>${T(["Vira",...R],"th")}${T(["Manilha",...R.map((_,i)=>R[(i+1)%10])],"td")}</table>
+<p>Entre manilhas: ♣ zap &gt; ♥ copas &gt; ♠ espadas &gt; ♦ ouros.</p>
+<h2>Quem vence a mão</h2><ul><li>Quem fizer 2 vazas.</li><li>1ª empatada: vale a 2ª. 1ª e 2ª empatadas: vale a 3ª.</li><li>1ª de A e 2ª empatada: A. 1ª A, 2ª B: decide a 3ª; se a 3ª empatar, A.</li><li>Três empates: configurável na mesa.</li></ul>
+<h2>Aumentos</h2><ul><li>Só se pede na sua vez, antes de jogar a carta, ou ao responder (aumentar).</li><li>Não se pode pedir duas vezes seguidas pela mesma dupla.</li><li>Correr entrega à dupla que pediu o valor anterior ao pedido.</li></ul>
+<h2>Mão de onze e de ferro</h2><ul><li><b>Onze</b>: dupla com 11 vê as cartas do parceiro e decide (consenso) jogar (vale 3) ou correr (adversário +1). Sem truco.</li><li><b>Ferro</b>: ambas com 11; vale 1; ninguém vê as próprias cartas; vale a partida.</li></ul>
+<h2>Tempos</h2><p>Jogada: tempo da mesa (carta mais fraca ao expirar). Resposta a pedido: 20 s (expirou = correr). Voto na mão de onze: 30 s.</p></div>`;
+}
+function scope(){return `<div class="panel"><h1>Escopo desta implementação</h1>
+<p><b>Implementado (cliente):</b> motor de regras completo e determinístico por seed (RN-010 a RN-070, RF-050 a RF-058, RF-090 a RF-105), bots com visão limitada (RF-118), timers de jogada/resposta (RN-100/101), interface responsiva da partida (RF-070 a RF-075, RF-077, RF-080 parcial), regras (RF-180) e mesa amistosa configurável (RF-022 parcial).</p>
+<p><b>Ainda exige back-end</b> (não simulado aqui): contas e autenticação, lobby/mesas multi-jogador em tempo real (WebSocket), matchmaking, ranking Elo, chat e amigos, denúncias/moderação/administração, persistência e replay, reconexão, LGPD e demais RNF de infraestrutura. O motor está isolado em funções puras de estado, pronto para migrar ao servidor (RNF-090).</p>
+<p><b>Não implementado nesta versão:</b> carta coberta (RN-039), série melhor de 3 (RN-009), revanche, som/animações, timeouts consecutivos → bot (RN-104).</p></div>`;}
+function render(){
+  document.getElementById("nav").innerHTML=[["jogar","Jogar"],["regras","Regras"],["escopo","Escopo"]].map(([k,n])=>`<button class="${TAB==k?"on":""}" onclick="TAB='${k}';render()">${n}</button>`).join("");
+  document.getElementById("app").innerHTML=TAB=="regras"?rules():TAB=="escopo"?scope():G?game():lobby();
+}
+render();
+</script>
+</body>
+</html>
