@@ -1,0 +1,15 @@
+{
+  "name": "truco-paulista",
+  "version": "1.0.0",
+  "description": "Plataforma web de Truco Paulista em duplas, em tempo real",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20.10" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "TRUCO_DEV=1 node --watch server/index.js",
+    "test": "node --test test/*.test.js",
+    "test:fast": "SIM_MATCHES=500 node --test test/*.test.js",
+    "make-admin": "node scripts/make-admin.js"
+  }
+}
